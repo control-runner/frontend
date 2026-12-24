@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "Control Runner",
+    "slug": "control-runner",
+    "scheme": "controlrunner",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000000",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 180,
+          "backgroundColor": "#000000"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "ios": {
+      "bundleIdentifier": "com.controlrunner.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Control Runner usa tu red Wi-Fi para encontrar y controlar tus televisores.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "locales": {
+      "es": {
+        "ios": {
+          "NSLocalNetworkUsageDescription": "Control Runner usa tu red Wi-Fi para encontrar y controlar tus televisores."
+        }
+      },
+      "en": {
+        "ios": {
+          "NSLocalNetworkUsageDescription": "Control Runner uses your Wi-Fi network to find and control your TVs."
+        }
+      }
+    },
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.controlrunner.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-foreground.png",
+        "backgroundImage": "./assets/android-background.png",
+        "monochromeImage": "./assets/android-monochrome.png",
+        "backgroundColor": "#1E0B45"
+      },
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    }
+  }
+}

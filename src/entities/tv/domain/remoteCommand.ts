@@ -1,0 +1,18 @@
+export type RemoteCommand =
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'ok'
+  | 'back'
+  | 'home'
+  | 'options'
+  | 'volumeUp'
+  | 'volumeDown'
+  | 'mute'
+  | 'channelUp'
+  | 'channelDown'
+  | 'rewind'
+  | 'playPause'
+  | 'fastForward'
+  | 'power';
