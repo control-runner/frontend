@@ -9,7 +9,6 @@ export const colors = {
   line: '#2C2C34',
 };
 
-/** Violetas tomados de la imagen de bienvenida. */
 export const glow = {
   button: 'linear-gradient(100deg, #6D28D9, #9333EA)',
   danger: 'linear-gradient(100deg, #9F1239, #BE123C)',

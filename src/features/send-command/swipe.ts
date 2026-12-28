@@ -12,10 +12,6 @@ const direction = (dx: number, dy: number): RemoteCommand =>
       ? 'down'
       : 'up';
 
-/**
- * Traduce un gesto a teclas: un paso por cada tramo recorrido, al menos uno si
- * el gesto es corto y rápido, y OK si solo se tocó.
- */
 export function createSwipe(send: (command: RemoteCommand) => void) {
   let anchor = { x: 0, y: 0 };
   let moved = false;

@@ -21,6 +21,7 @@ export function createRemoteSession(
   let closed = false;
   let ready = false;
   let powerReadyAt = 0;
+  let last = Promise.resolve();
 
   function fail(current: number, error: unknown) {
     if (current !== attempt) return;
@@ -38,6 +39,7 @@ export function createRemoteSession(
     if (closed) return;
     const current = ++attempt;
     powerReadyAt = 0;
+    last = Promise.resolve();
     ready = false;
     update({ status: 'Conectando' });
     try {
@@ -47,7 +49,7 @@ export function createRemoteSession(
         update({
           status: 'Otra TV',
           error: t(
-            'Esta IP pertenece a otra TV. Vuelve a agregar tu Roku con su IP actual.',
+            'Esta IP pertenece a otra TV. Vuelve a agregar la tuya con su IP actual.',
           ),
         });
         return;
@@ -67,7 +69,8 @@ export function createRemoteSession(
       powerReadyAt = Infinity;
     }
     try {
-      await sendCommand(remote, command);
+      last = sendCommand(remote, command, last);
+      await last;
     } catch (error) {
       fail(current, error);
     } finally {

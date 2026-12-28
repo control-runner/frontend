@@ -10,9 +10,6 @@ import {
 } from 'react-native';
 import { colors, glow } from './theme';
 
-const CODE_LENGTH = 6;
-
-/** Campo con la etiqueta dentro; los de contraseña permiten verla. */
 export function Field({
   label,
   secureTextEntry,
@@ -66,26 +63,31 @@ export function Field({
   );
 }
 
-/** Seis casillas sobre un único campo: conserva pegar y autocompletar. */
 export function CodeField({
   value,
   onChangeText,
   editable,
+  length = 6,
+  letters = false,
+  label,
 }: {
   value: string;
   onChangeText: (code: string) => void;
   editable: boolean;
+  length?: number;
+  letters?: boolean;
+  label?: string;
 }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.code}>
-      {Array.from({ length: CODE_LENGTH }, (_, i) => (
+      {Array.from({ length }, (_, i) => (
         <View
           key={i}
           style={[
             styles.digit,
             focused &&
-              i === Math.min(value.length, CODE_LENGTH - 1) &&
+              i === Math.min(value.length, length - 1) &&
               styles.active,
           ]}
         >
@@ -93,17 +95,24 @@ export function CodeField({
         </View>
       ))}
       <TextInput
-        accessibilityLabel={t('Código de 6 dígitos')}
+        accessibilityLabel={label ?? t('Código de 6 dígitos')}
         value={value}
         onChangeText={(text) => {
-          onChangeText(text.replace(/\D/g, '').slice(0, CODE_LENGTH));
+          onChangeText(
+            text
+              .replace(letters ? /[^\da-f]/gi : /\D/g, '')
+              .toUpperCase()
+              .slice(0, length),
+          );
         }}
         editable={editable}
-        keyboardType="number-pad"
+        keyboardType={letters ? 'ascii-capable' : 'number-pad'}
+        autoCapitalize="characters"
+        autoCorrect={false}
         keyboardAppearance="dark"
         rejectResponderTermination={false}
-        textContentType="oneTimeCode"
-        autoComplete="one-time-code"
+        textContentType={label ? 'none' : 'oneTimeCode'}
+        autoComplete={label ? 'off' : 'one-time-code'}
         caretHidden
         onFocus={() => {
           setFocused(true);
@@ -147,7 +156,6 @@ export function GlowButton({
   );
 }
 
-/** Acción secundaria en texto; `hint` la precede en gris. */
 export function LinkButton({
   label,
   hint,

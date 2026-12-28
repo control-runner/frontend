@@ -12,7 +12,6 @@ const DEVICE_INFO = `<?xml version="1.0" encoding="UTF-8" ?>
 
 let server: ReturnType<typeof Bun.serve> | undefined;
 
-/** Roku simulada por HTTP real; devuelve el adaptador y lo que recibió. */
 function fakeRoku(respond: (path: string) => Response | Promise<Response>) {
   const requests: string[] = [];
   server = Bun.serve({

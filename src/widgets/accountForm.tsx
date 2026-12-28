@@ -5,7 +5,6 @@ import { useAccount } from '@/features/account/account';
 import { Notice } from '@/shared/Screen';
 import { colors } from '@/shared/theme';
 
-/** Ejecuta una acción a la vez y guarda su error para mostrarlo. */
 export function useAction() {
   const { busy } = useAccount();
   const [error, setError] = useState('');

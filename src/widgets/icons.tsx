@@ -34,7 +34,6 @@ export function Chevron({
   );
 }
 
-/** Barra redondeada: base de casi todos los trazos. */
 function Bar({
   color,
   width,
@@ -88,7 +87,6 @@ const minus = (color: string) => (
   </Box>
 );
 
-/** Íconos hechos con vistas: evitan añadir una librería por 17 trazos. */
 export const commandIcons: Record<
   Exclude<RemoteCommand, 'ok'>,
   (color: string) => ReactNode
@@ -226,7 +224,6 @@ export function MoreIcon({ color }: { color: string }) {
   );
 }
 
-/** Muestra el modo al que se cambia: panel táctil o cruceta. */
 export function PadModeIcon({
   mode,
   color,

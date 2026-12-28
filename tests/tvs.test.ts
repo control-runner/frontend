@@ -4,6 +4,7 @@ import {
   TVRemoteError,
   type TVRemotePort,
 } from '@/entities/tv/domain/ports/TVRemotePort';
+import type { BrandId } from '@/entities/tv/domain/tv';
 import { findDefaultTv } from '@/entities/tv/domain/tvRegistry';
 import { isPrivateIPv4 } from '@/shared/isPrivateIPv4';
 
@@ -25,21 +26,34 @@ function resetPhone() {
   return profiles;
 }
 
+void mock.module('expo-secure-store', () => storage);
+void mock.module('expo', () => ({
+  requireOptionalNativeModule: () => null,
+}));
 resetPhone();
 const { removeTv } = await import('@/features/remove-tv/removeTv');
 const { loadTvs } = await import('@/entities/tv/adapters/tvStorage');
-const { pairRokuTv } = await import('@/features/pair-tv/pairRokuTv');
+const { pairTv } = await import('@/features/pair-tv/pairTv');
 const { saveDefaultTv } =
   await import('@/features/set-default-tv/saveDefaultTv');
-const { brandRoute, quickTvs, readDevices } = await import('@/pages/devices');
+const { mainRoute, quickTvs, readDevices } = await import('@/pages/devices');
 
-const remoteFor =
-  (id: string, name = id) =>
-  () =>
-    ({ connect: () => Promise.resolve({ id, name }) }) as TVRemotePort;
+type Pairing = NonNullable<Parameters<typeof pairTv>[1]>;
+const remoteFor = (
+  id: string,
+  name = id,
+  brandId: BrandId = 'roku',
+): Pairing => ({
+  identify: (host) => Promise.resolve({ id, name, brandId, host }),
+  connectTo: () =>
+    ({
+      connect: () => Promise.resolve({ id, name }),
+      disconnect: () => Promise.resolve(),
+    }) as TVRemotePort,
+});
 
 const defaultIds = () =>
-  loadTvs('roku')
+  loadTvs()
     .filter((tv) => tv.isDefault)
     .map((tv) => tv.id);
 
@@ -48,14 +62,14 @@ beforeEach(() => {
   resetPhone();
 });
 
-describe('teles por marca', () => {
+describe('teles del perfil', () => {
   it('abre la lista sin predeterminada y después navega solo con la serie', async () => {
-    expect(brandRoute([], 'roku')).toBe('/devices');
-    await pairRokuTv('192.168.1.10', remoteFor('sala'));
-    await pairRokuTv('192.168.1.11', remoteFor('cuarto'));
-    expect(brandRoute(readDevices().tvs, 'roku')).toBe('/devices');
+    expect(mainRoute([])).toBe('/devices');
+    await pairTv('192.168.1.10', remoteFor('sala'));
+    await pairTv('192.168.1.11', remoteFor('cuarto'));
+    expect(mainRoute(readDevices().tvs)).toBe('/devices');
     saveDefaultTv({ brandId: 'roku', id: 'cuarto' });
-    expect(brandRoute(readDevices().tvs, 'roku')).toEqual({
+    expect(mainRoute(readDevices().tvs)).toEqual({
       pathname: '/remote',
       params: { id: 'cuarto' },
     });
@@ -78,79 +92,76 @@ describe('teles por marca', () => {
         tvs: [],
         error: expect.stringContaining('guardadas'),
       });
-      await expect(
-        pairRokuTv('192.168.1.10', remoteFor('sala')),
-      ).rejects.toThrow();
+      await expect(pairTv('192.168.1.10', remoteFor('sala'))).rejects.toThrow();
       expect(store.get('tvs.roku')).toBe(value);
     }
   });
 
   it('no guarda una respuesta que llega tras salir de la lista', async () => {
     const request = new AbortController();
-    const pending = pairRokuTv(
-      '192.168.1.10',
-      remoteFor('sala'),
-      request.signal,
-    );
+    const pending = pairTv('192.168.1.10', {
+      ...remoteFor('sala'),
+      signal: request.signal,
+    });
     request.abort();
     await expect(pending).rejects.toThrow('canceló');
-    expect(loadTvs('roku')).toEqual([]);
+    expect(loadTvs()).toEqual([]);
   });
 
   it('elimina la predeterminada sin elegir otra ni borrar la misma serie de otro perfil', async () => {
     const profiles = resetPhone();
-    await pairRokuTv('192.168.1.10', remoteFor('sala'));
-    await pairRokuTv('192.168.1.11', remoteFor('cuarto'));
+    await pairTv('192.168.1.10', remoteFor('sala'));
+    await pairTv('192.168.1.11', remoteFor('cuarto'));
     const [tv] = saveDefaultTv({ brandId: 'roku', id: 'sala' });
     const first = profiles.getSnapshot().active.id;
     removeTv(tv, first);
-    expect(loadTvs('roku').map((tv) => tv.id)).toEqual(['cuarto']);
+    expect(loadTvs().map((tv) => tv.id)).toEqual(['cuarto']);
     expect(defaultIds()).toEqual([]);
     profiles.create('Campo');
-    await pairRokuTv('192.168.1.10', remoteFor('sala'));
+    await pairTv('192.168.1.10', remoteFor('sala'));
     removeTv(tv, first);
-    expect(loadTvs('roku').map((tv) => tv.id)).toEqual(['sala']);
+    expect(loadTvs().map((tv) => tv.id)).toEqual(['sala']);
   });
 
   it('no registra una TV si el perfil cambia durante la conexión', async () => {
     const profiles = resetPhone();
-    const pairing = pairRokuTv('192.168.1.10', remoteFor('sala'));
+    const pairing = pairTv('192.168.1.10', remoteFor('sala'));
     profiles.create('Otro');
     await expect(pairing).rejects.toThrow('canceló');
     expect(profiles.getSnapshot().profiles.map((p) => p.tvs)).toEqual([[], []]);
   });
 
   it('guarda N teles y ninguna es default hasta elegirla', async () => {
-    await pairRokuTv(' 192.168.1.10 ', remoteFor('sala'));
-    await pairRokuTv('192.168.1.11', remoteFor('cuarto'));
-    await pairRokuTv('192.168.1.12', remoteFor('cocina'));
+    await pairTv(' 192.168.1.10 ', remoteFor('sala'));
+    await pairTv('192.168.1.11', remoteFor('cuarto'));
+    await pairTv('192.168.1.12', remoteFor('cocina'));
 
-    expect(loadTvs('roku').map((tv) => [tv.id, tv.host])).toEqual([
+    expect(loadTvs().map((tv) => [tv.id, tv.host])).toEqual([
       ['sala', '192.168.1.10'],
       ['cuarto', '192.168.1.11'],
       ['cocina', '192.168.1.12'],
     ]);
-    expect(findDefaultTv(loadTvs('roku'), 'roku')).toBeUndefined();
+    expect(findDefaultTv(loadTvs())).toBeUndefined();
   });
 
   it('mantiene una sola default al cambiarla', async () => {
-    await pairRokuTv('192.168.1.10', remoteFor('sala'));
-    await pairRokuTv('192.168.1.11', remoteFor('cuarto'));
+    await pairTv('192.168.1.10', remoteFor('sala'));
+    await pairTv('192.168.1.11', remoteFor('cuarto'));
 
     saveDefaultTv({ brandId: 'roku', id: 'sala' });
     expect(defaultIds()).toEqual(['sala']);
     saveDefaultTv({ brandId: 'roku', id: 'cuarto' });
     expect(defaultIds()).toEqual(['cuarto']);
-    expect(findDefaultTv(loadTvs('roku'), 'roku')?.id).toBe('cuarto');
+    expect(findDefaultTv(loadTvs())?.id).toBe('cuarto');
   });
 
   it('si cambia la IP actualiza la misma TV y conserva la default', async () => {
-    await pairRokuTv('192.168.1.10', remoteFor('sala'));
+    await pairTv('192.168.1.10', remoteFor('sala'));
     saveDefaultTv({ brandId: 'roku', id: 'sala' });
 
-    await pairRokuTv('192.168.1.50', remoteFor('sala', 'Sala nueva'));
+    await pairTv('192.168.1.50', remoteFor('sala', 'Sala nueva'));
 
-    expect(loadTvs('roku')).toEqual([
+    expect(loadTvs()).toEqual([
       {
         id: 'sala',
         name: 'Sala nueva',
@@ -162,7 +173,7 @@ describe('teles por marca', () => {
   });
 
   it('una default inexistente falla sin perder la actual', async () => {
-    await pairRokuTv('192.168.1.10', remoteFor('sala'));
+    await pairTv('192.168.1.10', remoteFor('sala'));
     saveDefaultTv({ brandId: 'roku', id: 'sala' });
 
     expect(() => saveDefaultTv({ brandId: 'roku', id: 'otra' })).toThrow();
@@ -171,31 +182,56 @@ describe('teles por marca', () => {
 
   it('quitar la predeterminada vuelve a mostrar la lista y no toca las demás', async () => {
     resetPhone();
-    await pairRokuTv('192.168.1.10', remoteFor('sala'));
-    await pairRokuTv('192.168.1.11', remoteFor('cuarto'));
+    await pairTv('192.168.1.10', remoteFor('sala'));
+    await pairTv('192.168.1.11', remoteFor('cuarto'));
     saveDefaultTv({ brandId: 'roku', id: 'sala' });
     saveDefaultTv({ brandId: 'roku', id: 'cuarto' }, false);
     expect(defaultIds()).toEqual(['sala']);
-    expect(quickTvs(loadTvs('roku')).map((tv) => tv.id)).toEqual(['cuarto']);
+    expect(quickTvs(loadTvs()).map((tv) => tv.id)).toEqual(['cuarto']);
     saveDefaultTv({ brandId: 'roku', id: 'sala' }, false);
     expect(defaultIds()).toEqual([]);
-    expect(quickTvs(loadTvs('roku'))).toHaveLength(2);
-    expect(brandRoute(readDevices().tvs, 'roku')).toBe('/devices');
+    expect(quickTvs(loadTvs())).toHaveLength(2);
+    expect(mainRoute(readDevices().tvs)).toBe('/devices');
+  });
+
+  it('mezcla marcas en una lista con una sola predeterminada', async () => {
+    await pairTv('192.168.1.10', remoteFor('sala'));
+    await pairTv('192.168.1.11', remoteFor('q80', 'Samsung', 'samsung'));
+    await pairTv('192.168.1.12', remoteFor('c3', 'LG', 'lg'));
+    saveDefaultTv({ brandId: 'roku', id: 'sala' });
+    saveDefaultTv({ brandId: 'samsung', id: 'q80' });
+    expect(loadTvs().map((tv) => tv.brandId)).toEqual([
+      'roku',
+      'samsung',
+      'lg',
+    ]);
+    expect(defaultIds()).toEqual(['q80']);
+  });
+
+  it('olvida el permiso de la tele solo cuando ningún perfil la usa', async () => {
+    const profiles = resetPhone();
+    const first = profiles.getSnapshot().active.id;
+    store.set('tv.lg.c3', '{}');
+    const [tv] = await pairTv('192.168.1.12', remoteFor('c3', 'LG', 'lg'));
+    profiles.create('Campo');
+    await pairTv('192.168.1.12', remoteFor('c3', 'LG', 'lg'));
+    removeTv(tv, profiles.getSnapshot().active.id);
+    expect(store.has('tv.lg.c3')).toBe(true);
+    profiles.select(first);
+    removeTv(tv, first);
+    expect(store.has('tv.lg.c3')).toBe(false);
   });
 
   it('no guarda nada si la TV no responde o la IP no es local', async () => {
-    const offline = () =>
-      ({
-        connect: () => Promise.reject(new TVRemoteError('unreachable')),
-      }) as TVRemotePort;
+    const offline: Pairing = {
+      identify: () => Promise.reject(new TVRemoteError('unreachable')),
+    };
 
-    await expect(pairRokuTv('192.168.1.10', offline)).rejects.toMatchObject({
+    await expect(pairTv('192.168.1.10', offline)).rejects.toMatchObject({
       code: 'unreachable',
     });
-    await expect(pairRokuTv('8.8.8.8', remoteFor('x'))).rejects.toThrow(
-      RangeError,
-    );
-    expect(loadTvs('roku')).toEqual([]);
+    await expect(pairTv('8.8.8.8', remoteFor('x'))).rejects.toThrow(RangeError);
+    expect(loadTvs()).toEqual([]);
   });
 });
 

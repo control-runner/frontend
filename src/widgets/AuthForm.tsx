@@ -40,7 +40,6 @@ const SUBMIT: Record<Step, Phrase> = {
   reset: 'Cambiar contraseña',
 };
 
-/** Entrar, crear cuenta, confirmar el correo y recuperar la contraseña. */
 export function AuthForm() {
   const { owner } = useProfiles();
   const { busy, error, setError, run } = useAction();

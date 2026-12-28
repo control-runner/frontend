@@ -8,7 +8,6 @@ const KNOB = 56;
 const GAP = 5;
 const BORDER = 1;
 
-/** Botón que se activa al deslizarlo a la derecha; también responde al toque. */
 export function SlideButton({
   label,
   onComplete,

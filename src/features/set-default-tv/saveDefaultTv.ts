@@ -6,7 +6,7 @@ export function saveDefaultTv(
   target: Pick<TVDevice, 'brandId' | 'id'>,
   isDefault = true,
 ): TVDevice[] {
-  const tvs = setDefaultTv(loadTvs(target.brandId), target, isDefault);
-  saveTvs(target.brandId, tvs);
+  const tvs = setDefaultTv(loadTvs(), target, isDefault);
+  saveTvs(tvs);
   return tvs;
 }

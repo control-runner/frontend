@@ -7,7 +7,7 @@
     "start": "expo start",
     "ios": "expo run:ios",
     "android": "expo run:android",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
     "test": "bun test"
   },
   "dependencies": {
@@ -30,6 +30,7 @@
     "react-native-screens": "4.31.0"
   },
   "devDependencies": {
+    "@types/bun": "1.4.5",
     "@types/react": "19.3.4",
     "typescript": "6.0.3"
   }

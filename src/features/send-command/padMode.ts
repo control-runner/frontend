@@ -11,7 +11,6 @@ export function loadPadMode(): PadMode {
   }
 }
 
-/** Si no se puede guardar, el cambio vale hasta salir del control. */
 export function savePadMode(mode: PadMode) {
   try {
     SecureStore.setItem(KEY, mode);

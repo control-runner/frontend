@@ -19,7 +19,6 @@ function savedLanguage() {
   }
 }
 
-/** En iOS, `Intl` da el idioma de la app contenedora, no el del teléfono. */
 function phoneLocale() {
   const languages: unknown =
     Platform.OS === 'ios' ? Settings.get('AppleLanguages') : undefined;
@@ -30,7 +29,6 @@ function phoneLocale() {
 
 changeLanguage(pickLanguage(savedLanguage(), phoneLocale()));
 
-/** Si no se puede guardar, el cambio vale hasta cerrar la app. */
 export function saveLanguage(next: Language) {
   changeLanguage(next);
   try {

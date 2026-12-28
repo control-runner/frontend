@@ -20,7 +20,6 @@ import { SlideButton } from '@/widgets/SlideButton';
 import { ARTWORK, artworkTop } from './artwork';
 import background from '../../assets/welcome.png';
 
-/** Primera pantalla: al entrar o seguir sin cuenta, `_layout` abre la app. */
 export function Welcome() {
   useLanguage();
   const { width } = useWindowDimensions();

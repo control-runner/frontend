@@ -3,6 +3,7 @@ import {
   TVRemoteError,
   type TVRemotePort,
 } from '@/entities/tv/domain/ports/TVRemotePort';
+import type { RemoteCommand } from '@/entities/tv/domain/remoteCommand';
 import type { TVIdentity } from '@/entities/tv/domain/tv';
 import type { RemoteState } from '@/features/send-command/remoteSession';
 import { errorMessage } from '@/features/send-command/errorMessage';
@@ -20,7 +21,7 @@ const sala = { id: '1', name: 'Sala' };
 function setup() {
   const remote = {
     connect: mock(async () => sala),
-    sendKey: mock(async () => {}),
+    sendKey: mock(async (_command: RemoteCommand) => {}),
     disconnect: mock(async () => {}),
     getStatus: async () => 'on',
   } satisfies TVRemotePort;
@@ -63,6 +64,26 @@ describe('control de la Roku', () => {
     expect(states.at(-1)).toEqual({ status: 'Conectada' });
     await session.send('ok');
     expect(remote.sendKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('entrega las teclas en orden y descarta las que esperaban si una falla', async () => {
+    const { session, remote } = setup();
+    await session.connect();
+    const slow = Promise.withResolvers<undefined>();
+    remote.sendKey.mockReturnValueOnce(slow.promise);
+    const keys = [session.send('up'), session.send('ok')];
+    await Promise.resolve();
+    expect(remote.sendKey.mock.calls).toEqual([['up']]);
+    slow.resolve(undefined);
+    await Promise.all(keys);
+    expect(remote.sendKey.mock.calls).toEqual([['up'], ['ok']]);
+
+    remote.sendKey.mockRejectedValueOnce(new TVRemoteError('unreachable'));
+    await Promise.all([session.send('up'), session.send('ok')]);
+    expect(remote.sendKey).toHaveBeenCalledTimes(3);
+    await session.connect();
+    await session.send('ok');
+    expect(remote.sendKey).toHaveBeenCalledTimes(4);
   });
 
   it('ignora la identificación anterior si otra conexión ya falló', async () => {
@@ -160,7 +181,9 @@ describe('control de la Roku', () => {
   });
 
   it('distingue una respuesta inesperada, una IP inválida y un fallo de almacenamiento', () => {
-    expect(errorMessage(new TVRemoteError('unexpected'))).toContain('Roku');
+    expect(errorMessage(new TVRemoteError('unexpected'))).toContain(
+      'compatible',
+    );
     expect(errorMessage(new RangeError())).toContain('IP');
     expect(errorMessage(new Error())).toContain('guardadas');
   });

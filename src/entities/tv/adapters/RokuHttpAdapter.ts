@@ -6,6 +6,7 @@ import {
 } from '../domain/ports/TVRemotePort';
 import type { RemoteCommand } from '../domain/remoteCommand';
 import type { TVIdentity } from '../domain/tv';
+import { readTag } from './xml';
 
 const ROKU_KEYS: Record<RemoteCommand, string> = {
   up: 'Up',
@@ -27,30 +28,6 @@ const ROKU_KEYS: Record<RemoteCommand, string> = {
   power: 'Power',
 };
 
-const XML_ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-};
-
-/** Lee una etiqueta simple de device-info, que es XML plano sin anidar. */
-function readTag(xml: string, tag: string): string | undefined {
-  const value = new RegExp(`<${tag}>([^<]*)</${tag}>`).exec(xml)?.[1]?.trim();
-  return (
-    value
-      ?.replace(/&#(\d{1,6});/g, (_, code: string) =>
-        String.fromCodePoint(Number(code)),
-      )
-      .replace(
-        /&(amp|lt|gt|quot|apos);/g,
-        (_, name: string) => XML_ENTITIES[name],
-      ) || undefined
-  );
-}
-
-/** Roku External Control Protocol (ECP): HTTP sin sesión ni token. */
 export class RokuHttpAdapter implements TVRemotePort {
   constructor(
     private readonly host: string,

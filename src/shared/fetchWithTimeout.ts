@@ -1,4 +1,3 @@
-/** El límite cubre también la lectura del cuerpo. */
 export async function fetchWithTimeout(
   url: string,
   init: RequestInit,

@@ -11,7 +11,11 @@ const profiles = createProfileStore(
   () => crypto.randomUUID(),
 );
 const user = { id: 'a', email: 'a@example.test' };
-const success = { data: { user }, error: null };
+type Reply<T> = {
+  data: T | null;
+  error: { status: number; code: string; message?: string } | null;
+};
+const success: Reply<{ user: typeof user }> = { data: { user }, error: null };
 const client = {
   signIn: { email: mock(async () => success) },
   signUp: { email: mock(async () => ({ data: { token: null }, error: null })) },
@@ -26,7 +30,10 @@ const client = {
     data: {},
     error: null as { status: number; code: string } | null,
   })),
-  deleteUser: mock(async () => ({ data: { success: true }, error: null })),
+  deleteUser: mock(async (): Promise<Reply<{ success: boolean }>> => ({
+    data: { success: true },
+    error: null,
+  })),
 };
 const baseURL = 'https://example.test';
 void mock.module('@/entities/profile/profiles', () => ({

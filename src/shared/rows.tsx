@@ -14,7 +14,6 @@ export function Avatar({ name, size = 60 }: { name: string; size?: number }) {
   );
 }
 
-/** Fila táctil con ícono o avatar opcional; `trailing` sustituye a la flecha. */
 export function OptionRow({
   label,
   detail,

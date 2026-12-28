@@ -121,7 +121,6 @@ async function otp(client: Client, path: string, body: object) {
 const sendCode = (client: Client, email: string) =>
   otp(client, 'send-verification-otp', { email, type: 'email-verification' });
 
-/** Devuelve `false` si antes hay que confirmar el correo con un código. */
 async function enter(client: Client, email: string, password: string) {
   const { data, error } = await client.signIn.email({ email, password });
   if (error?.code === 'EMAIL_NOT_VERIFIED') {
@@ -134,7 +133,6 @@ async function enter(client: Client, email: string, password: string) {
   return true;
 }
 
-/** El código ya se gastó: si falla la entrada, reintentar con él no sirve. */
 const enterAfterCode = (client: Client, email: string, password: string) =>
   enter(client, email, password).catch(() => {
     throw new AccountError(
@@ -147,7 +145,6 @@ const enterAfterCode = (client: Client, email: string, password: string) =>
 export const signIn = (email: string, password: string) =>
   run((client) => enter(client, email, password));
 
-/** Crea la cuenta; el servidor envía el código para confirmar el correo. */
 export const signUp = (email: string, password: string) =>
   run(async (client) => {
     const { error } = await client.signUp.email({
@@ -184,7 +181,6 @@ export function signOut() {
   });
 }
 
-/** Cierra las demás sesiones y renueva la de este teléfono. */
 export const changePassword = (currentPassword: string, newPassword: string) =>
   run(async (client) => {
     const { owner } = profiles.getSnapshot();

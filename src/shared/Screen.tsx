@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, glow } from './theme';
 
-/** Medidas de la columna de contenido, para lo que se calcula a su ancho. */
 export const CONTENT = { maxWidth: 480, padding: 18 };
 
 export function Screen({

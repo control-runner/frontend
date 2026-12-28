@@ -3,9 +3,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   BackHandler,
+  Easing,
   Keyboard,
-  KeyboardAvoidingView,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,11 +17,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { glow } from '@/shared/theme';
 import { dragCloses, dragStarts } from './slide';
 
-/**
- * Cajón inferior: se cierra deslizándolo hacia abajo desde cualquier parte,
- * tocando fuera o con Atrás en Android. El contenido sigue montado al cerrarlo, para no perder lo
- * escrito si se cierra mientras se busca el código en el correo.
- */
 export function BottomDrawer({
   open,
   onClose,
@@ -33,6 +29,8 @@ export function BottomDrawer({
   const { height } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const [y] = useState(() => new Animated.Value(height));
+  const [lift] = useState(() => new Animated.Value(0));
+  const [keyboard, setKeyboard] = useState(0);
   const [viewport, setViewport] = useState(0);
   const [content, setContent] = useState(0);
   const scrolled = useRef(0);
@@ -56,6 +54,36 @@ export function BottomDrawer({
       back.remove();
     };
   }, [open, height, onClose, y]);
+
+  useEffect(() => {
+    const follow = (size: number, duration: number) => {
+      setKeyboard(size);
+      Animated.timing(lift, {
+        toValue: -size,
+        duration,
+        easing: Easing.bezier(0.33, 1, 0.68, 1),
+        useNativeDriver: true,
+      }).start();
+    };
+    const ios = Platform.OS === 'ios';
+    const subscriptions = [
+      Keyboard.addListener(
+        ios ? 'keyboardWillShow' : 'keyboardDidShow',
+        ({ endCoordinates, duration }) => {
+          follow(endCoordinates.height, duration);
+        },
+      ),
+      Keyboard.addListener(
+        ios ? 'keyboardWillHide' : 'keyboardDidHide',
+        ({ duration }) => {
+          follow(0, duration);
+        },
+      ),
+    ];
+    return () => {
+      for (const subscription of subscriptions) subscription.remove();
+    };
+  }, [lift]);
 
   const responder = useMemo(() => {
     const reopen = () => {
@@ -107,13 +135,15 @@ export function BottomDrawer({
           style={StyleSheet.absoluteFill}
         />
       </Animated.View>
-      <KeyboardAvoidingView
-        behavior="padding"
+      <View
         pointerEvents="box-none"
-        style={[styles.dock, { paddingTop: top + 24 }]}
+        style={[styles.dock, { paddingTop: top + 24 + keyboard }]}
       >
         <Animated.View
-          style={[styles.sheet, { transform: [{ translateY: y }] }]}
+          style={[
+            styles.sheet,
+            { transform: [{ translateY: y }, { translateY: lift }] },
+          ]}
           onAccessibilityEscape={onClose}
           {...responder.panHandlers}
         >
@@ -136,13 +166,13 @@ export function BottomDrawer({
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={[
               styles.content,
-              { paddingBottom: bottom + 16 },
+              { paddingBottom: (keyboard ? 0 : bottom) + 16 },
             ]}
           >
             {children}
           </ScrollView>
         </Animated.View>
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 }

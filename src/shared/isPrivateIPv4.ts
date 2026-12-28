@@ -1,4 +1,3 @@
-/** Solo direcciones de red local: evita enviar órdenes a hosts de internet. */
 export function isPrivateIPv4(host: string): boolean {
   const octets = host.split('.');
   const isIPv4 =

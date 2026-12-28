@@ -18,7 +18,7 @@ const labels: Record<RemoteCommand, Phrase> = {
   right: 'Derecha',
   ok: 'Aceptar',
   back: 'Volver en la TV',
-  home: 'Inicio de Roku',
+  home: 'Inicio de la tele',
   options: 'Opciones',
   power: 'Encender o apagar',
   rewind: 'Retroceder',

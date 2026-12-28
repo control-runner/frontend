@@ -1,23 +1,16 @@
 import { getIpAddressAsync } from 'expo-network';
-import { RokuHttpAdapter } from '@/entities/tv/adapters/RokuHttpAdapter';
-import type { TVRemotePort } from '@/entities/tv/domain/ports/TVRemotePort';
-import type { TVIdentity } from '@/entities/tv/domain/tv';
+import { identifyTv } from '@/entities/tv/adapters/tvRemotes';
+import type { FoundTv } from '@/entities/tv/domain/tv';
 import { isPrivateIPv4 } from '@/shared/isPrivateIPv4';
 
-export type FoundTv = TVIdentity & { host: string };
+const PARALLEL = 20;
+const TIMEOUT_MS = 1500;
 
-const PARALLEL = 48;
-const TIMEOUT_MS = 1200;
-
-/**
- * Pregunta a cada dirección de la red del teléfono si es una Roku.
- * Devuelve `null` si el teléfono no está en una red local.
- */
-export async function findRokus(
+export async function findTvs(
   signal: AbortSignal,
   getIp: () => Promise<string> = getIpAddressAsync,
-  createRemote: (host: string) => Pick<TVRemotePort, 'connect'> = (host) =>
-    new RokuHttpAdapter(host, undefined, TIMEOUT_MS),
+  identify: (host: string) => Promise<FoundTv> = (host) =>
+    identifyTv(host, TIMEOUT_MS),
 ): Promise<FoundTv[] | null> {
   const ip = await getIp().catch(() => '');
   if (!isPrivateIPv4(ip)) return null;
@@ -30,7 +23,7 @@ export async function findRokus(
       const host = network + String(next++);
       if (host === ip) continue;
       try {
-        found.push({ ...(await createRemote(host).connect()), host });
+        found.push(await identify(host));
       } catch {}
     }
   }

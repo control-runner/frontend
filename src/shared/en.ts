@@ -1,4 +1,3 @@
-/** Traducciones al inglés; la clave es el texto en español. */
 export const en = {
   'No se pudieron leer los perfiles. Tus datos se conservaron.':
     'Your profiles could not be read. Your data was kept.',
@@ -55,14 +54,31 @@ export const en = {
     'The TV is not responding. Check that it is on, on the same Wi-Fi network, and that the IP is correct.',
   'La Roku no permite el control. Ve a Configuración → Sistema → Configuración avanzada del sistema → Control por apps móviles → Habilitado. A veces está dentro de Acceso a la red.':
     'Your Roku is blocking the remote. Go to Settings → System → Advanced system settings → Control by mobile apps → Enabled. It is sometimes under Network access.',
-  'La respuesta no es la esperada. Comprueba que la IP sea de una Roku.':
-    'Unexpected response. Check that the IP belongs to a Roku.',
+  'La respuesta no es la esperada. Comprueba que la IP sea de una tele compatible.':
+    'Unexpected response. Check that the IP belongs to a compatible TV.',
   'Escribe una IP de tu red local, por ejemplo 192.168.1.20.':
     'Enter an IP from your local network, for example 192.168.1.20.',
   'No se pudo acceder a las teles guardadas. Inténtalo de nuevo.':
     'Your saved TVs could not be accessed. Try again.',
-  'Esta IP pertenece a otra TV. Vuelve a agregar tu Roku con su IP actual.':
-    'This IP belongs to another TV. Add your Roku again with its current IP.',
+  'Esta IP pertenece a otra TV. Vuelve a agregar la tuya con su IP actual.':
+    'This IP belongs to another TV. Add yours again with its current IP.',
+  'La tele no dio permiso. Inténtalo otra vez y acepta el aviso o escribe el código que sale en su pantalla.':
+    'The TV did not give permission. Try again and accept the prompt or enter the code shown on its screen.',
+  'La tele cambió su certificado de seguridad. Si la actualizaste o restableciste, elimínala y agrégala otra vez.':
+    'The TV changed its security certificate. If you updated or reset it, delete it and add it again.',
+  'Esta marca necesita la app instalada. En Expo Go no funciona.':
+    'This brand needs the installed app. It does not work in Expo Go.',
+  'Este modelo solo se deja controlar por la app de su fabricante. No podemos conectarlo.':
+    'This model can only be controlled by its manufacturer’s app. We cannot connect it.',
+  'Mira tu tele y acepta el aviso para conectarla.':
+    'Look at your TV and accept the prompt to connect it.',
+  'Escribe el código': 'Enter the code',
+  'Míralo en la pantalla de tu tele. Solo se pide una vez.':
+    'Look at your TV screen. You only need it once.',
+  'Ese código no coincide. Revísalo en la pantalla de la tele.':
+    'That code does not match. Check it on the TV screen.',
+  'Código de la tele': 'TV code',
+  Conectar: 'Connect',
   Conectando: 'Connecting',
   Conectada: 'Connected',
   'Sin conexión': 'Offline',
@@ -108,34 +124,33 @@ export const en = {
   Cancelar: 'Cancel',
   Eliminar: 'Delete',
   'Mis TVs': 'My TVs',
-  'Agrega tu primera Roku': 'Add your first Roku',
+  'Agrega tu primera tele': 'Add your first TV',
   'Enciéndela y conecta tu teléfono a la misma red Wi-Fi.':
     'Turn it on and connect your phone to the same Wi-Fi network.',
   'Encontradas en tu Wi-Fi': 'Found on your Wi-Fi',
   Agregar: 'Add',
-  'Ya agregaste todas las Roku que encontramos.':
-    'You already added every Roku we found.',
-  'No encontramos ninguna Roku. Enciende la TV, usa la misma red Wi-Fi y acepta el permiso de red local. Luego busca otra vez.':
-    'We could not find a Roku. Turn on the TV, use the same Wi-Fi network and allow local network access. Then search again.',
+  'Ya agregaste todas las teles que encontramos.':
+    'You already added every TV we found.',
+  'No encontramos ninguna tele compatible. Enciende la TV, usa la misma red Wi-Fi y acepta el permiso de red local. Luego busca otra vez.':
+    'We could not find a compatible TV. Turn on the TV, use the same Wi-Fi network and allow local network access. Then search again.',
   'Buscando en tu Wi-Fi…': 'Searching your Wi-Fi…',
   'Buscar más teles': 'Find more TVs',
   'Buscar mi tele': 'Find my TV',
   '¿No aparece?': 'Not showing up?',
   'Agregar por IP': 'Add by IP',
-  'En tu Roku, abre Configuración → Red → Acerca de y busca la dirección IP.':
-    'On your Roku, open Settings → Network → About and look for the IP address.',
+  'En tu tele, abre la configuración de red y busca la dirección IP.':
+    'On your TV, open the network settings and look for the IP address.',
   'Dirección IP': 'IP address',
-  'Conectando con la Roku…': 'Connecting to the Roku…',
+  'Conectando con tu tele…': 'Connecting to your TV…',
   'Agregar TV': 'Add TV',
   'Abrir control de': 'Open remote for',
   Predeterminada: 'Default',
   'Opciones de': 'Options for',
   'Quitar de predeterminada': 'Remove as default',
   'Usar como predeterminada': 'Set as default',
-  'Al tocar Roku verás tu lista de teles':
-    'Tapping Roku will show your list of TVs',
-  'Al tocar Roku se abrirá directo su control':
-    'Tapping Roku will open its remote right away',
+  'En Inicio verás tu lista de teles': 'Home will show your list of TVs',
+  'En Inicio se abrirá directo su control':
+    'Home will open its remote right away',
   'Eliminar tele': 'Delete TV',
 
   '¿Qué vemos hoy?': 'What are we watching?',
@@ -194,7 +209,7 @@ export const en = {
   Derecha: 'Right',
   Aceptar: 'Select',
   'Volver en la TV': 'Go back on the TV',
-  'Inicio de Roku': 'Roku home',
+  'Inicio de la tele': 'TV home',
   'Encender o apagar': 'Turn on or off',
   Retroceder: 'Rewind',
   'Reproducir o pausar': 'Play or pause',

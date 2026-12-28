@@ -1,4 +1,4 @@
-import type { TVDevice } from '@/entities/tv/domain/tv';
+import { BRANDS, type TVDevice } from '@/entities/tv/domain/tv';
 import { t } from '@/shared/i18n';
 import { isPrivateIPv4 } from '@/shared/isPrivateIPv4';
 import type { LocalProfile, Profile, ProfileStorage } from './profile';
@@ -43,7 +43,7 @@ export function validTvs(tvs: TVDevice[]) {
   const result = tvs.map((tv: TVDevice) => {
     check(
       tv &&
-        tv.brandId === 'roku' &&
+        Object.hasOwn(BRANDS, tv.brandId) &&
         typeof tv.id === 'string' &&
         tv.id &&
         typeof tv.name === 'string' &&

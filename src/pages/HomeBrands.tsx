@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useProfiles } from '@/entities/profile/profiles';
-import type { Brand, TVDevice } from '@/entities/tv/domain/tv';
+import { BRANDS, type TVDevice } from '@/entities/tv/domain/tv';
 import { findDefaultTv } from '@/entities/tv/domain/tvRegistry';
 import { accountsEnabled, useAccount } from '@/features/account/account';
 import { setEntry } from '@/features/account/entry';
@@ -21,12 +21,9 @@ import { colors, glow } from '@/shared/theme';
 import { commandIcons, TvIcon, UserIcon } from '@/widgets/icons';
 import { LanguageButton } from '@/widgets/LanguageButton';
 import { ARTWORK, artworkTop } from './artwork';
-import { brandRoute, quickTvs, remoteRoute } from './devices';
+import { mainRoute, quickTvs, remoteRoute } from './devices';
 import artwork from '../../assets/welcome.png';
 
-const brands: Brand[] = [
-  { id: 'roku', name: 'Roku', protocol: 'roku-ecp', port: 8060 },
-];
 const HERO = 280;
 
 export function HomeBrands() {
@@ -48,9 +45,7 @@ export function HomeBrands() {
       <Text accessibilityRole="header" style={styles.heading}>
         {t('¿Qué vemos hoy?')}
       </Text>
-      {brands.map((brand) => (
-        <BrandCard key={brand.id} brand={brand} tvs={tvs} />
-      ))}
+      <MainCard tvs={tvs} />
       <View style={styles.grid}>
         {quickTvs(tvs).map((tv) => (
           <Tile
@@ -103,25 +98,24 @@ export function HomeBrands() {
   );
 }
 
-function BrandCard({ brand, tvs }: { brand: Brand; tvs: TVDevice[] }) {
+function MainCard({ tvs }: { tvs: TVDevice[] }) {
   const { width } = useWindowDimensions();
-  const own = tvs.filter((tv) => tv.brandId === brand.id);
-  const main = findDefaultTv(own, brand.id);
+  const main = findDefaultTv(tvs);
   const title =
-    main?.name ?? (own.length ? t('Elige tu tele') : t('Agrega tu tele'));
+    main?.name ?? (tvs.length ? t('Elige tu tele') : t('Agrega tu tele'));
   const detail = main
     ? t('Predeterminada')
-    : own.length
-      ? count(own.length, t('tele guardada'), t('teles guardadas'))
+    : tvs.length
+      ? count(tvs.length, t('tele guardada'), t('teles guardadas'))
       : t('La buscamos en tu Wi-Fi');
   const cardWidth = Math.min(width, CONTENT.maxWidth) - CONTENT.padding * 2;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${brand.name}. ${title}, ${detail}`}
+      accessibilityLabel={`${title}, ${detail}`}
       onPress={() => {
-        router.navigate(brandRoute(tvs, brand.id));
+        router.navigate(mainRoute(tvs));
       }}
       style={({ pressed }) => [
         styles.card,
@@ -138,7 +132,7 @@ function BrandCard({ brand, tvs }: { brand: Brand; tvs: TVDevice[] }) {
           ]}
         />
         <View style={styles.shade} />
-        <Text style={styles.brand}>{brand.name}</Text>
+        <Text style={styles.brand}>{main && BRANDS[main.brandId]}</Text>
         <View style={styles.footer}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text numberOfLines={1} style={styles.title}>
@@ -148,7 +142,7 @@ function BrandCard({ brand, tvs }: { brand: Brand; tvs: TVDevice[] }) {
           </View>
           <View style={styles.open}>
             <Text style={styles.openLabel}>
-              {main ? t('Abrir') : own.length ? t('Ver') : t('Buscar')}
+              {main ? t('Abrir') : tvs.length ? t('Ver') : t('Buscar')}
             </Text>
           </View>
         </View>

@@ -11,9 +11,9 @@ import {
   View,
 } from 'react-native';
 import { profiles, useProfiles } from '@/entities/profile/profiles';
-import type { TVDevice } from '@/entities/tv/domain/tv';
-import { findRokus, type FoundTv } from '@/features/discover-devices/findRokus';
-import { pairRokuTv } from '@/features/pair-tv/pairRokuTv';
+import { BRANDS, type FoundTv, type TVDevice } from '@/entities/tv/domain/tv';
+import { findTvs } from '@/features/discover-devices/findTvs';
+import { pairTv } from '@/features/pair-tv/pairTv';
 import { removeTv } from '@/features/remove-tv/removeTv';
 import { saveDefaultTv } from '@/features/set-default-tv/saveDefaultTv';
 import { errorMessage } from '@/features/send-command/errorMessage';
@@ -25,6 +25,7 @@ import { styles as formStyles } from '@/widgets/accountForm';
 import { BottomDrawer } from '@/widgets/BottomDrawer';
 import { BrandHeader } from '@/widgets/BrandHeader';
 import { MoreIcon, TvIcon } from '@/widgets/icons';
+import { usePairingCode } from '@/widgets/PairingCode';
 import { remoteRoute } from './devices';
 
 type Panel = { kind: 'ip' } | { kind: 'tv'; tv: TVDevice };
@@ -34,9 +35,11 @@ function useDeviceList() {
   const [error, setError] = useState('');
   const [ip, setIp] = useState('');
   const [busy, setBusy] = useState<'' | 'search' | 'add'>('');
+  const [prompted, setPrompted] = useState(false);
   const [found, setFound] = useState<FoundTv[] | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const pending = useRef<AbortController | null>(null);
+  const pairing = usePairingCode();
   const focused = useIsFocused();
 
   useLayoutEffect(() => {
@@ -67,6 +70,7 @@ function useDeviceList() {
     pending.current = request;
     setError('');
     setBusy(kind);
+    setPrompted(false);
     try {
       const finish = await action(request.signal);
       if (!request.signal.aborted) finish();
@@ -82,7 +86,16 @@ function useDeviceList() {
 
   const add = (host: string) =>
     start('add', async (signal) => {
-      await pairRokuTv(host, undefined, signal);
+      await pairTv(host, {
+        signal,
+        onPrompt: () => {
+          if (!signal.aborted) setPrompted(true);
+        },
+        onCode: (request) => {
+          setPanel(null);
+          return pairing.ask(request);
+        },
+      }).finally(pairing.close);
       return () => {
         setIp('');
         setPanel(null);
@@ -92,10 +105,10 @@ function useDeviceList() {
   const search = () => {
     setFound(null);
     return start('search', async (signal) => {
-      const rokus = await findRokus(signal);
+      const tvs = await findTvs(signal);
       return () =>
-        rokus
-          ? setFound(rokus)
+        tvs
+          ? setFound(tvs)
           : setError(t('Conecta el teléfono a la red Wi-Fi de tu TV.'));
     });
   };
@@ -138,6 +151,7 @@ function useDeviceList() {
   }, []);
 
   return {
+    codeDrawer: pairing.drawer,
     panel,
     show,
     close,
@@ -146,6 +160,12 @@ function useDeviceList() {
     ip,
     setIp,
     busy,
+    status:
+      busy !== 'add'
+        ? ''
+        : prompted
+          ? t('Mira tu tele y acepta el aviso para conectarla.')
+          : t('Conectando con tu tele…'),
     found: found?.filter(
       ({ id, host }) =>
         !active.tvs.some((tv) => tv.id === id && tv.host === host),
@@ -167,7 +187,6 @@ export function DeviceList() {
       <Screen ambient>
         <BrandHeader
           title={t('Mis TVs')}
-          brand="Roku"
           onBack={() => router.dismissTo('/')}
         />
         {tvs.map((tv) => (
@@ -188,9 +207,12 @@ export function DeviceList() {
             <View style={styles.emptyIcon}>
               <TvIcon color={colors.text} size={52} />
             </View>
-            <Text style={styles.name}>{t('Agrega tu primera Roku')}</Text>
+            <Text style={styles.name}>{t('Agrega tu primera tele')}</Text>
             <Text style={[styles.detail, { textAlign: 'center' }]}>
               {t('Enciéndela y conecta tu teléfono a la misma red Wi-Fi.')}
+            </Text>
+            <Text style={[styles.detail, { textAlign: 'center' }]}>
+              {Object.values(BRANDS).join(' · ')}
             </Text>
           </View>
         )}
@@ -217,7 +239,9 @@ export function DeviceList() {
                   <Text numberOfLines={1} style={styles.foundName}>
                     {tv.name}
                   </Text>
-                  <Text style={styles.detail}>{tv.host}</Text>
+                  <Text style={styles.detail}>
+                    {BRANDS[tv.brandId]} · {tv.host}
+                  </Text>
                 </View>
                 <Text style={styles.add}>{t('Agregar')}</Text>
               </Pressable>
@@ -227,12 +251,13 @@ export function DeviceList() {
         {found?.length === 0 && (
           <Text accessibilityLiveRegion="polite" style={styles.detail}>
             {foundAny
-              ? t('Ya agregaste todas las Roku que encontramos.')
+              ? t('Ya agregaste todas las teles que encontramos.')
               : t(
-                  'No encontramos ninguna Roku. Enciende la TV, usa la misma red Wi-Fi y acepta el permiso de red local. Luego busca otra vez.',
+                  'No encontramos ninguna tele compatible. Enciende la TV, usa la misma red Wi-Fi y acepta el permiso de red local. Luego busca otra vez.',
                 )}
           </Text>
         )}
+        {list.status && !panel && <Status text={list.status} />}
         {error && !panel && <Notice message={error} />}
         <View style={styles.actions}>
           <GlowButton
@@ -264,7 +289,7 @@ export function DeviceList() {
             </Text>
             <Text style={styles.detail}>
               {t(
-                'En tu Roku, abre Configuración → Red → Acerca de y busca la dirección IP.',
+                'En tu tele, abre la configuración de red y busca la dirección IP.',
               )}
             </Text>
             <Field
@@ -280,11 +305,10 @@ export function DeviceList() {
               returnKeyType="done"
               onSubmitEditing={() => void list.add(list.ip)}
             />
+            {list.status && <Status text={list.status} />}
             {error && <Notice message={error} />}
             <GlowButton
-              label={
-                task === 'add' ? t('Conectando con la Roku…') : t('Agregar TV')
-              }
+              label={task === 'add' ? t('Un momento…') : t('Agregar TV')}
               disabled={busy || !list.ip.trim()}
               onPress={() => void list.add(list.ip)}
             />
@@ -304,7 +328,16 @@ export function DeviceList() {
           />
         )}
       </BottomDrawer>
+      {list.codeDrawer}
     </View>
+  );
+}
+
+function Status({ text }: { text: string }) {
+  return (
+    <Text accessibilityLiveRegion="polite" style={styles.status}>
+      {text}
+    </Text>
   );
 }
 
@@ -337,7 +370,9 @@ function TvCard({
             {tv.name}
           </Text>
           <Text style={styles.detail}>
-            {tv.isDefault ? t('Predeterminada') : tv.host}
+            {tv.isDefault
+              ? t('Predeterminada')
+              : `${BRANDS[tv.brandId]} · ${tv.host}`}
           </Text>
         </View>
       </Pressable>
@@ -380,8 +415,8 @@ function TvOptions({
         }
         detail={
           tv.isDefault
-            ? t('Al tocar Roku verás tu lista de teles')
-            : t('Al tocar Roku se abrirá directo su control')
+            ? t('En Inicio verás tu lista de teles')
+            : t('En Inicio se abrirá directo su control')
         }
         onPress={onDefault}
       />
@@ -391,6 +426,7 @@ function TvOptions({
 }
 
 const styles = StyleSheet.create({
+  status: { color: colors.text, fontSize: 16, lineHeight: 23 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -52,7 +52,6 @@ export function DeviceQuickSwitcher({
   );
 }
 
-/** Contenido del cajón para cambiar de tele. */
 export function TvSwitcherList({
   tv,
   tvs,

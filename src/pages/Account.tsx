@@ -27,7 +27,6 @@ import { BrandHeader } from '@/widgets/BrandHeader';
 
 type Panel = 'password' | 'delete';
 
-/** Administración de la cuenta; para entrar está la bienvenida. */
 export function Account() {
   const { owner, expired, pending, profiles } = useProfiles();
   const { email } = useAccount();

@@ -20,13 +20,11 @@ export function onLanguageChange(listener: () => void) {
   };
 }
 
-/** Lo elegido por el usuario manda; si no, el idioma del teléfono. */
 export function pickLanguage(saved: string | null, locale: string): Language {
   if (saved === 'es' || saved === 'en') return saved;
   return /^es\b/i.test(locale) ? 'es' : 'en';
 }
 
-/** Traduce al idioma actual y rellena los huecos `{nombre}`. */
 export function t(phrase: Phrase, values: Record<string, string> = {}) {
   const text = language === 'en' ? en[phrase] : phrase;
   return text.replace(/\{(\w+)\}/g, (gap, name: string) => values[name] ?? gap);

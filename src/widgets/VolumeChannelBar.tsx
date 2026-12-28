@@ -4,8 +4,10 @@ import type { RemoteCommand } from '@/entities/tv/domain/remoteCommand';
 import { glow } from '@/shared/theme';
 import { CommandButton, type CommandProps } from './CommandButton';
 
-/** Volumen y canal a los lados, al alcance del pulgar; en medio, multimedia. */
-export function VolumeChannelBar(props: CommandProps) {
+export function VolumeChannelBar({
+  channels,
+  ...props
+}: CommandProps & { channels: boolean }) {
   return (
     <View style={styles.bar}>
       <Rocker label={t('VOL')} up="volumeUp" down="volumeDown" {...props} />
@@ -22,7 +24,14 @@ export function VolumeChannelBar(props: CommandProps) {
           <CommandButton bare command="fastForward" {...props} />
         </View>
       </View>
-      <Rocker label={t('CANAL')} up="channelUp" down="channelDown" {...props} />
+      {channels && (
+        <Rocker
+          label={t('CANAL')}
+          up="channelUp"
+          down="channelDown"
+          {...props}
+        />
+      )}
     </View>
   );
 }

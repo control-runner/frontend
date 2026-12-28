@@ -23,7 +23,6 @@ const ACTIONS: { name: string; label: Phrase; command: RemoteCommand }[] = [
   { name: 'right', label: 'Derecha', command: 'right' },
 ];
 
-/** Alternativa a la cruceta: deslizar mueve la selección y tocar es OK. */
 export function TouchPad({ disabled, onCommand }: CommandProps) {
   const { width, height } = useWindowDimensions();
   const latest = useRef(onCommand);

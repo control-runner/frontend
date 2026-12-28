@@ -39,11 +39,13 @@ function server(initial: Profile[] = []) {
   const rows = new Map(initial.map((p) => [p.id, p]));
   return {
     list: mock(async () => ({ status: 200, profiles: [...rows.values()] })),
-    put: mock(async (p: Profile) => {
-      const version = p.version + 1;
-      rows.set(p.id, { ...p, version });
-      return { status: 200, version };
-    }),
+    put: mock(
+      async (p: Profile): Promise<{ status: number; version?: number }> => {
+        const version = p.version + 1;
+        rows.set(p.id, { ...p, version });
+        return { status: 200, version };
+      },
+    ),
     remove: mock(async (id: string) => ({
       status: rows.delete(id) ? 204 : 404,
     })),

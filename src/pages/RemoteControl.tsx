@@ -3,7 +3,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useProfiles } from '@/entities/profile/profiles';
-import { RokuHttpAdapter } from '@/entities/tv/adapters/RokuHttpAdapter';
+import { createRemote } from '@/entities/tv/adapters/tvRemotes';
 import type { TVDevice } from '@/entities/tv/domain/tv';
 import {
   createRemoteSession,
@@ -21,21 +21,35 @@ import {
 } from '@/widgets/DeviceQuickSwitcher';
 import { DPadController } from '@/widgets/DPadController';
 import { PadModeIcon } from '@/widgets/icons';
+import { usePairingCode } from '@/widgets/PairingCode';
 import { TouchPad } from '@/widgets/TouchPad';
 import { VolumeChannelBar } from '@/widgets/VolumeChannelBar';
 
-function useRemote({ id, host }: TVDevice) {
+function useRemote({ id, host, brandId }: TVDevice) {
   const [state, setState] = useState<RemoteState>({ status: 'Conectando' });
   const session = useRef<ReturnType<typeof createRemoteSession> | null>(null);
   const focused = useIsFocused();
+  const { ask, close: closeCode, drawer } = usePairingCode();
 
   useLayoutEffect(() => {
     if (!focused) return;
-    const current = createRemoteSession(
-      new RokuHttpAdapter(host),
-      id,
-      setState,
+    const remote = createRemote(
+      { brandId, host },
+      {
+        onCode: ask,
+        onPrompt: () => {
+          if (session.current !== current) return;
+          setState({
+            status: 'Conectando',
+            error: t('Mira tu tele y acepta el aviso para conectarla.'),
+          });
+        },
+      },
     );
+    const current = createRemoteSession(remote, id, (next) => {
+      if (next.status !== 'Conectando') closeCode();
+      setState(next);
+    });
     session.current = current;
     function activate(status: string | null | undefined) {
       if (status === 'active' || status == null) void current.connect();
@@ -46,9 +60,10 @@ function useRemote({ id, host }: TVDevice) {
     return () => {
       listener.remove();
       current.close();
+      closeCode();
       session.current = null;
     };
-  }, [focused, id, host]);
+  }, [focused, id, host, brandId, ask, closeCode]);
 
   function select(next: TVDevice) {
     if (next.id === id) return;
@@ -59,7 +74,13 @@ function useRemote({ id, host }: TVDevice) {
     disabled: state.status !== 'Conectada',
     onCommand: (command) => void session.current?.send(command),
   };
-  return { state, keys, select, retry: () => void session.current?.connect() };
+  return {
+    state,
+    keys,
+    select,
+    retry: () => void session.current?.connect(),
+    codeDrawer: drawer,
+  };
 }
 
 function showDevices() {
@@ -67,7 +88,7 @@ function showDevices() {
 }
 
 function Controls({ tv, tvs }: { tv: TVDevice; tvs: TVDevice[] }) {
-  const { state, keys, select, retry } = useRemote(tv);
+  const { state, keys, select, retry, codeDrawer } = useRemote(tv);
   const [switching, setSwitching] = useState(false);
   const close = useCallback(() => {
     setSwitching(false);
@@ -106,7 +127,7 @@ function Controls({ tv, tvs }: { tv: TVDevice; tvs: TVDevice[] }) {
               {...keys}
             />
           </View>
-          <VolumeChannelBar {...keys} />
+          <VolumeChannelBar channels={tv.brandId !== 'firetv'} {...keys} />
         </View>
       </Screen>
       <BottomDrawer open={switching} onClose={close}>
@@ -120,6 +141,7 @@ function Controls({ tv, tvs }: { tv: TVDevice; tvs: TVDevice[] }) {
           onManage={showDevices}
         />
       </BottomDrawer>
+      {codeDrawer}
     </View>
   );
 }
