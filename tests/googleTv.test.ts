@@ -29,7 +29,7 @@ function googleTv({
 } = {}) {
   const opened: { url: string; pin?: string }[] = [];
   const sent: string[] = [];
-  const state = { knows, fingerprint: 'huella' };
+  const state = { knows, fingerprint: 'huella', on: true };
   const live: { say: (hex: string) => void; drop: () => void }[] = [];
 
   const openSocket: OpenSocket = (url, { pin }) => {
@@ -72,7 +72,8 @@ function googleTv({
         queueMicrotask(() => {
           if (!control) pairing(hex);
           else if (decode(hex).has(1)) say(encode([[2, []]]));
-          else if (decode(hex).has(2)) say(encode([[40, [[1, 1]]]]));
+          else if (decode(hex).has(2))
+            say(encode([[40, state.on ? [[1, 1]] : []]]));
         });
       },
       listen: (take) => void takers.add(take),
@@ -164,7 +165,11 @@ describe('Google TV', () => {
       Promise.resolve(codes.shift() ?? ''),
     );
     const remote = new GoogleTvAdapter(HOST, { ...tv, secrets, onCode });
-    expect(await remote.connect()).toEqual({ id: MAC, name: 'Sony BRAVIA 4K' });
+    expect(await remote.connect()).toEqual({
+      id: MAC,
+      name: 'Sony BRAVIA 4K',
+      macs: [MAC],
+    });
     expect(onCode.mock.calls).toEqual(
       [false, true, true].map((wrong) => [{ wrong, length: 6, letters: true }]),
     );
@@ -205,6 +210,18 @@ describe('Google TV', () => {
     });
     await remote.connect();
     expect(onCode).toHaveBeenCalledTimes(1);
+  });
+
+  it('enciende la tele en reposo y no toca la que ya está encendida', async () => {
+    const tv = googleTv({ knows: true });
+    const remote = new GoogleTvAdapter(HOST, { ...tv, ...memory(paired) });
+    await remote.connect();
+    const before = tv.sent.length;
+    await remote.turnOn();
+    expect(tv.sent).toHaveLength(before);
+    tv.live.at(-1)?.say(encode([[40, []]]));
+    await remote.turnOn();
+    expect(tv.sent.at(-1)).toBe('5204081a1003');
   });
 
   it('contesta los pings para que la tele no corte', async () => {

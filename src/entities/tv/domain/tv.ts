@@ -16,6 +16,10 @@ export interface TVIdentity {
   name: string;
 }
 
+export interface ConnectedTv extends TVIdentity {
+  macs?: string[];
+}
+
 export interface FoundTv extends TVIdentity {
   brandId: BrandId;
   host: string;

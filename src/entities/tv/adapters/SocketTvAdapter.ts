@@ -2,7 +2,7 @@ import { TVRemoteError, type TVRemotePort } from '../domain/ports/TVRemotePort';
 import type { TVStatus } from '../domain/ports/TVRemotePort';
 import type { SocketOptions, TvSocket } from '../domain/ports/TvSocket';
 import type { RemoteCommand } from '../domain/remoteCommand';
-import type { TVIdentity } from '../domain/tv';
+import type { ConnectedTv, TVIdentity } from '../domain/tv';
 
 export const REPLY_MS = 5000;
 export const PROMPT_MS = 60_000;
@@ -21,7 +21,7 @@ export function readJson<T>(
 
 export abstract class SocketTvAdapter implements TVRemotePort {
   private sockets: TvSocket[] = [];
-  private pending?: Promise<TVIdentity>;
+  private pending?: Promise<ConnectedTv>;
   private id?: string;
   private closed = false;
 
@@ -30,11 +30,11 @@ export abstract class SocketTvAdapter implements TVRemotePort {
     protected readonly options: SocketOptions,
   ) {}
 
-  protected abstract open(): Promise<TVIdentity>;
+  protected abstract open(): Promise<ConnectedTv>;
   protected abstract press(command: RemoteCommand): void;
   abstract probe(timeoutMs: number): Promise<TVIdentity>;
 
-  connect(): Promise<TVIdentity> {
+  connect(): Promise<ConnectedTv> {
     this.pending ??= this.start().finally(() => {
       this.pending = undefined;
     });

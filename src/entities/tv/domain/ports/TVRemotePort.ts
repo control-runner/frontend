@@ -1,5 +1,5 @@
 import type { RemoteCommand } from '../remoteCommand';
-import type { TVIdentity } from '../tv';
+import type { ConnectedTv } from '../tv';
 
 export type TVStatus = 'on' | 'standby' | 'unreachable';
 
@@ -23,8 +23,9 @@ export class TVRemoteError extends Error {
 }
 
 export interface TVRemotePort {
-  connect(): Promise<TVIdentity>;
+  connect(): Promise<ConnectedTv>;
   disconnect(): Promise<void>;
   sendKey(command: RemoteCommand): Promise<void>;
   getStatus(): Promise<TVStatus>;
+  turnOn?(): Promise<void>;
 }

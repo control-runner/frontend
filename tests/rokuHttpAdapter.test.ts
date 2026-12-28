@@ -7,6 +7,8 @@ const DEVICE_INFO = `<?xml version="1.0" encoding="UTF-8" ?>
   <serial-number>YN00H5555555</serial-number>
   <friendly-device-name>58&quot; Onn Roku TV</friendly-device-name>
   <user-device-name>Sala &amp; Cocina &#241;</user-device-name>
+  <wifi-mac>aa:bb:cc:dd:ee:01</wifi-mac>
+  <ethernet-mac>aa:bb:cc:dd:ee:02</ethernet-mac>
   <power-mode>PowerOn</power-mode>
 </device-info>`;
 
@@ -41,6 +43,7 @@ describe('RokuHttpAdapter', () => {
     expect(await remote.connect()).toEqual({
       id: 'YN00H5555555',
       name: 'Sala & Cocina ñ',
+      macs: ['aa:bb:cc:dd:ee:01', 'aa:bb:cc:dd:ee:02'],
     });
     expect(requests).toEqual(['GET /query/device-info']);
   });
@@ -68,11 +71,13 @@ describe('RokuHttpAdapter', () => {
     await remote.sendKey('ok');
     await remote.sendKey('volumeUp');
     await remote.sendKey('playPause');
+    await remote.turnOn();
 
     expect(requests).toEqual([
       'POST /keypress/Select',
       'POST /keypress/VolumeUp',
       'POST /keypress/Play',
+      'POST /keypress/PowerOn',
     ]);
   });
 

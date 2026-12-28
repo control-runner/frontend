@@ -1,7 +1,7 @@
 import { TVRemoteError } from '../domain/ports/TVRemotePort';
 import type { TvSocket } from '../domain/ports/TvSocket';
 import type { RemoteCommand } from '../domain/remoteCommand';
-import type { TVIdentity } from '../domain/tv';
+import type { ConnectedTv, TVIdentity } from '../domain/tv';
 import {
   PROMPT_MS,
   readJson,
@@ -36,6 +36,7 @@ const MANIFEST = {
     'CONTROL_INPUT_TV',
     'CONTROL_INPUT_MEDIA_PLAYBACK',
     'CONTROL_MOUSE_AND_KEYBOARD',
+    'READ_NETWORK_STATE',
     'READ_TV_CURRENT_TIME',
   ],
 };
@@ -49,6 +50,8 @@ interface Reply {
     pairingType?: string;
     socketPath?: string;
     modelName?: string;
+    wifiInfo?: { macAddress?: string };
+    wiredInfo?: { macAddress?: string };
   };
 }
 
@@ -67,7 +70,7 @@ export class LgAdapter extends SocketTvAdapter {
     }
   }
 
-  protected async open(): Promise<TVIdentity> {
+  protected async open(): Promise<ConnectedTv> {
     const { secrets, fresh } = this.options;
     const main = await this.openSocket(this.url);
     const id = await this.hello(main, REPLY_MS);
@@ -82,8 +85,11 @@ export class LgAdapter extends SocketTvAdapter {
     }
     secrets.save(id, { token, pin: main.fingerprint });
 
-    const info = await this.request(main, 'system/getSystemInfo').catch(
-      () => undefined,
+    const [info, network] = await Promise.all(
+      [
+        'system/getSystemInfo',
+        'com.webos.service.connectionmanager/getinfo',
+      ].map((path) => this.request(main, path).catch(() => undefined)),
     );
     const { socketPath } = await this.request(
       main,
@@ -96,7 +102,13 @@ export class LgAdapter extends SocketTvAdapter {
       socketPath.startsWith('wss:') ? main.fingerprint : undefined,
     );
     this.main = main;
-    return { id, name: `LG ${info?.modelName ?? 'TV'}`.slice(0, 100) };
+    return {
+      id,
+      name: `LG ${info?.modelName ?? 'TV'}`.slice(0, 100),
+      macs: [network?.wifiInfo, network?.wiredInfo].flatMap(
+        (link) => link?.macAddress ?? [],
+      ),
+    };
   }
 
   protected press(command: RemoteCommand) {

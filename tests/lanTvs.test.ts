@@ -132,6 +132,9 @@ describe('Vizio', () => {
       [{ CODESET: 2, CODE: 3, ACTION: 'KEYPRESS' }],
     ]);
     expect(keys.every(({ pin }) => pin === 'huella')).toBe(true);
+
+    await remote.turnOn();
+    expect(tv.asked.at(-1)?.body).toContain('"CODESET":11,"CODE":1');
   });
 
   it('ya vinculada, entra sin PIN y no entrega el permiso a otro certificado', async () => {
@@ -242,6 +245,8 @@ describe('Fire TV', () => {
     });
     await remote.sendKey('rewind');
     expect(JSON.parse(tv.asked.at(-1)?.body ?? '').direction).toBe('back');
+    await remote.turnOn();
+    expect(tv.asked.at(-1)?.url).toEndWith('action=wakeup');
   });
 
   it('ignora los botones que la tele no tiene', async () => {

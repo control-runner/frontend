@@ -73,6 +73,10 @@ public final class TvSocketModule: Module {
       self.queue.async { self.links.removeValue(forKey: id)?.connection.cancel() }
     }
 
+    Function("wake") { (host: String, macs: [String]) in
+      self.queue.async { WakeSignal.send(to: host, macs: macs, queue: self.queue) }
+    }
+
     AsyncFunction("request") { (address: String, options: TvRequestOptions, promise: Promise) in
       self.queue.async { self.request(address, options, promise) }
     }

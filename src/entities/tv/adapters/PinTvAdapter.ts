@@ -30,6 +30,7 @@ export abstract class PinTvAdapter implements TVRemotePort {
   abstract probe(timeoutMs: number): Promise<TVIdentity>;
   protected abstract check(secret: TvSecret): Promise<void>;
   protected abstract pair(): Promise<TvSecret>;
+  protected abstract powerOn(secret: TvSecret): Promise<void>;
   protected abstract press(
     command: RemoteCommand,
     secret: TvSecret,
@@ -45,6 +46,10 @@ export abstract class PinTvAdapter implements TVRemotePort {
   async sendKey(command: RemoteCommand): Promise<void> {
     if (!this.secret) await this.connect();
     if (this.secret) await this.press(command, this.secret);
+  }
+
+  async turnOn(): Promise<void> {
+    if (this.secret) await this.powerOn(this.secret);
   }
 
   disconnect(): Promise<void> {

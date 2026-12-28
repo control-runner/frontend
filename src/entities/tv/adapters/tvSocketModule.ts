@@ -11,6 +11,7 @@ declare class TvSocketModule extends NativeModule<Events> {
   send(id: number, text: string): void;
   proof(id: number, code: string): string;
   close(id: number): void;
+  wake(host: string, macs: string[]): void;
   request(
     url: string,
     options: {

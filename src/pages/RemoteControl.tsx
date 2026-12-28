@@ -4,11 +4,13 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useProfiles } from '@/entities/profile/profiles';
 import { createRemote } from '@/entities/tv/adapters/tvRemotes';
+import { tvWaker } from '@/entities/tv/adapters/tvWaker';
 import type { TVDevice } from '@/entities/tv/domain/tv';
 import {
   createRemoteSession,
   type RemoteState,
 } from '@/features/send-command/remoteSession';
+import { wakeMessage } from '@/features/send-command/errorMessage';
 import { loadPadMode, savePadMode } from '@/features/send-command/padMode';
 import { Action, Notice, Screen } from '@/shared/Screen';
 import { colors, glow } from '@/shared/theme';
@@ -46,10 +48,18 @@ function useRemote({ id, host, brandId }: TVDevice) {
         },
       },
     );
-    const current = createRemoteSession(remote, id, (next) => {
-      if (next.status !== 'Conectando') closeCode();
-      setState(next);
-    });
+    const current = createRemoteSession(
+      remote,
+      id,
+      (next) => {
+        if (next.status !== 'Conectando') closeCode();
+        setState(next);
+      },
+      {
+        ...tvWaker({ brandId, id, host }),
+        help: () => wakeMessage(brandId),
+      },
+    );
     session.current = current;
     function activate(status: string | null | undefined) {
       if (status === 'active' || status == null) void current.connect();
@@ -74,9 +84,13 @@ function useRemote({ id, host, brandId }: TVDevice) {
     disabled: state.status !== 'Conectada',
     onCommand: (command) => void session.current?.send(command),
   };
+  const powerOn = () => void session.current?.powerOn();
+  const off = state.status === 'Sin conexión';
   return {
     state,
     keys,
+    powerKey: off ? { disabled: false, onCommand: powerOn } : keys,
+    powerOn: off ? powerOn : undefined,
     select,
     retry: () => void session.current?.connect(),
     codeDrawer: drawer,
@@ -88,7 +102,8 @@ function showDevices() {
 }
 
 function Controls({ tv, tvs }: { tv: TVDevice; tvs: TVDevice[] }) {
-  const { state, keys, select, retry, codeDrawer } = useRemote(tv);
+  const { state, keys, powerKey, powerOn, select, retry, codeDrawer } =
+    useRemote(tv);
   const [switching, setSwitching] = useState(false);
   const close = useCallback(() => {
     setSwitching(false);
@@ -108,11 +123,14 @@ function Controls({ tv, tvs }: { tv: TVDevice; tvs: TVDevice[] }) {
               }}
             />
           </View>
-          <CommandButton command="power" {...keys} style={styles.power} />
+          <CommandButton command="power" {...powerKey} style={styles.power} />
         </View>
         {state.error && (
           <>
             <Notice message={state.error} />
+            {powerOn && (
+              <Action label={t('Encender la tele')} onPress={powerOn} />
+            )}
             <Action label={t('Reintentar')} onPress={retry} />
           </>
         )}

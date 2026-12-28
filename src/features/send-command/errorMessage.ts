@@ -3,6 +3,7 @@ import {
   TVRemoteError,
   type TVRemoteErrorCode,
 } from '@/entities/tv/domain/ports/TVRemotePort';
+import type { BrandId } from '@/entities/tv/domain/tv';
 import { t, type Phrase } from '@/shared/i18n';
 
 const messages: Record<TVRemoteErrorCode, Phrase> = {
@@ -20,6 +21,19 @@ const messages: Record<TVRemoteErrorCode, Phrase> = {
   protected:
     'Este modelo solo se deja controlar por la app de su fabricante. No podemos conectarlo.',
 };
+
+const wakeMessages: Partial<Record<BrandId, Phrase>> = {
+  roku: 'La tele no encendió. Enciéndela con su control y activa en ella Configuración → Sistema → Energía → Inicio rápido de TV (Fast TV Start).',
+  samsung:
+    'La tele no encendió. Enciéndela con su control y activa en ella Configuración → General → Red → Configuración de experto → Encender con móvil.',
+  lg: 'La tele no encendió. Enciéndela con su control y activa en ella Configuración → General → Dispositivos → Encender TV con el móvil (Wi-Fi).',
+};
+
+export const wakeMessage = (brandId: BrandId) =>
+  t(
+    wakeMessages[brandId] ??
+      'La tele no encendió. Enciéndela con su control y activa en ella el inicio rápido o el encendido por red.',
+  );
 
 export function errorMessage(error: unknown): string {
   if (error instanceof TVRemoteError) return t(messages[error.code]);

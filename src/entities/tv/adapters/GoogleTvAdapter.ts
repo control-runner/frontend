@@ -1,7 +1,7 @@
 import { TVRemoteError } from '../domain/ports/TVRemotePort';
 import type { TvSocket } from '../domain/ports/TvSocket';
 import type { RemoteCommand } from '../domain/remoteCommand';
-import type { TVIdentity } from '../domain/tv';
+import type { ConnectedTv, TVIdentity } from '../domain/tv';
 import { decode, encode, readText, type Field } from './protobuf';
 import { REPLY_MS, SocketTvAdapter } from './SocketTvAdapter';
 
@@ -55,6 +55,7 @@ const HIDDEN_MAC = /^(02|00)(:00){5}$/;
 
 export class GoogleTvAdapter extends SocketTvAdapter {
   private socket?: TvSocket;
+  private isOn = true;
 
   async probe(timeoutMs: number): Promise<TVIdentity> {
     const socket = await this.options.openSocket(this.pairingUrl, {
@@ -71,13 +72,17 @@ export class GoogleTvAdapter extends SocketTvAdapter {
     };
   }
 
-  protected async open(): Promise<TVIdentity> {
+  protected async open(): Promise<ConnectedTv> {
     const { secrets, fresh } = this.options;
     const { id, name } = await this.probe(REPLY_MS);
     const secret = fresh ? null : secrets.load(id);
     if (secret) {
       try {
-        return { id, name: await this.control(name, secret.pin) };
+        return {
+          id,
+          name: await this.control(name, secret.pin),
+          macs: [id],
+        };
       } catch (error) {
         if (!(error instanceof TVRemoteError) || error.code !== 'denied')
           throw error;
@@ -86,7 +91,7 @@ export class GoogleTvAdapter extends SocketTvAdapter {
     }
     await this.pair();
     this.release();
-    const identity = { id, name: await this.control(name) };
+    const identity = { id, name: await this.control(name), macs: [id] };
     secrets.save(id, {
       token: 'vinculada',
       pin: this.socket?.fingerprint ?? '',
@@ -106,6 +111,11 @@ export class GoogleTvAdapter extends SocketTvAdapter {
         ],
       ]),
     );
+  }
+
+  turnOn(): Promise<void> {
+    if (!this.isOn) this.press('power');
+    return Promise.resolve();
   }
 
   private get pairingUrl() {
@@ -144,6 +154,8 @@ export class GoogleTvAdapter extends SocketTvAdapter {
           ]),
         );
       }
+      const start = fields.get(START);
+      if (typeof start === 'string') this.isOn = decode(start).get(1) === 1;
       if (fields.has(SET_ACTIVE))
         socket.send(encode([[SET_ACTIVE, [[1, FEATURES]]]]));
       const ping = fields.get(PING);

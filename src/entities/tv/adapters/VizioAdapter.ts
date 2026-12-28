@@ -15,6 +15,7 @@ const WRONG_PIN = [
   'CHALLENGE_INCORRECT',
   'VALUE_OUT_OF_RANGE',
 ];
+const POWER_ON = [11, 1];
 const PLAY = [2, 3];
 const PAUSE = [2, 2];
 const KEYS: Record<Exclude<RemoteCommand, 'playPause'>, number[]> = {
@@ -91,13 +92,17 @@ export class VizioAdapter extends PinTvAdapter {
     if (result !== 'SUCCESS') throw new TVRemoteError('unexpected');
   }
 
-  protected async press(command: RemoteCommand, { token, pin }: TvSecret) {
-    let key: number[];
-    if (command === 'playPause') {
-      this.playing = !this.playing;
-      key = this.playing ? PLAY : PAUSE;
-    } else key = KEYS[command];
-    const [CODESET, CODE] = key;
+  protected powerOn(secret: TvSecret) {
+    return this.pressCode(POWER_ON, secret);
+  }
+
+  protected press(command: RemoteCommand, secret: TvSecret) {
+    if (command !== 'playPause') return this.pressCode(KEYS[command], secret);
+    this.playing = !this.playing;
+    return this.pressCode(this.playing ? PLAY : PAUSE, secret);
+  }
+
+  private async pressCode([CODESET, CODE]: number[], { token, pin }: TvSecret) {
     const { result } = await this.call('PUT', '/key_command/', {
       token,
       pin,

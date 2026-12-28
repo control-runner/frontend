@@ -1,10 +1,10 @@
-import { describe, expect, it, mock } from 'bun:test';
+import { describe, expect, it, mock, spyOn } from 'bun:test';
 import {
   TVRemoteError,
   type TVRemotePort,
 } from '@/entities/tv/domain/ports/TVRemotePort';
 import type { RemoteCommand } from '@/entities/tv/domain/remoteCommand';
-import type { TVIdentity } from '@/entities/tv/domain/tv';
+import type { ConnectedTv, TVIdentity } from '@/entities/tv/domain/tv';
 import type { RemoteState } from '@/features/send-command/remoteSession';
 import { errorMessage } from '@/features/send-command/errorMessage';
 
@@ -20,16 +20,26 @@ const sala = { id: '1', name: 'Sala' };
 
 function setup() {
   const remote = {
-    connect: mock(async () => sala),
+    connect: mock(async (): Promise<ConnectedTv> => sala),
     sendKey: mock(async (_command: RemoteCommand) => {}),
     disconnect: mock(async () => {}),
     getStatus: async () => 'on',
+    turnOn: mock(async () => {}),
   } satisfies TVRemotePort;
   const states: RemoteState[] = [];
-  const session = createRemoteSession(remote, sala.id, (state) =>
-    states.push(state),
+  const power = {
+    learn: mock((_macs?: string[]) => {}),
+    wake: mock(() => {}),
+    help: () => 'Activa el inicio rápido',
+    wait: mock(async (_ms: number) => {}),
+  };
+  const session = createRemoteSession(
+    remote,
+    sala.id,
+    (state) => states.push(state),
+    power,
   );
-  return { session, remote, states };
+  return { session, remote, states, power };
 }
 
 describe('control de la Roku', () => {
@@ -84,6 +94,71 @@ describe('control de la Roku', () => {
     await session.connect();
     await session.send('ok');
     expect(remote.sendKey).toHaveBeenCalledTimes(4);
+  });
+
+  it('despierta una tele dormida, la enciende y deja usar las teclas', async () => {
+    const { session, remote, states, power } = setup();
+    const asleep = new TVRemoteError('unreachable');
+    remote.connect.mockRejectedValueOnce(asleep);
+    await session.connect();
+    expect(states.at(-1)?.status).toBe('Sin conexión');
+    expect(power.wake).not.toHaveBeenCalled();
+
+    remote.connect.mockRejectedValueOnce(asleep).mockRejectedValueOnce(asleep);
+    await session.powerOn();
+    expect(power.wake).toHaveBeenCalledTimes(2);
+    expect(remote.turnOn).toHaveBeenCalledTimes(1);
+    expect(states.slice(-2)).toEqual([
+      { status: 'Encendiendo' },
+      { status: 'Conectada' },
+    ]);
+    expect(remote.sendKey).not.toHaveBeenCalled();
+    await session.send('ok');
+    expect(remote.sendKey).toHaveBeenCalledTimes(1);
+
+    await session.powerOn();
+    expect(remote.turnOn).toHaveBeenCalledTimes(1);
+  });
+
+  it('si la tele no despierta, explica qué activar en ella', async () => {
+    const { session, remote, states } = setup();
+    const now = spyOn(performance, 'now');
+    let clock = 0;
+    now.mockImplementation(() => clock);
+    remote.connect.mockImplementation(async () => {
+      clock += 12_000;
+      throw new TVRemoteError('unreachable');
+    });
+    try {
+      await session.powerOn();
+    } finally {
+      now.mockRestore();
+    }
+    expect(remote.connect).toHaveBeenCalledTimes(3);
+    expect(states.at(-1)).toEqual({
+      status: 'Sin conexión',
+      error: 'Activa el inicio rápido',
+    });
+  });
+
+  it('al encender no toca otra TV ni sigue tras salir, y aprende la dirección de red', async () => {
+    const { session, remote, states, power } = setup();
+    remote.connect.mockResolvedValueOnce({ ...sala, id: '2', macs: ['x'] });
+    await session.powerOn();
+    expect(states.at(-1)?.status).toBe('Otra TV');
+    expect(remote.turnOn).not.toHaveBeenCalled();
+    expect(power.learn).not.toHaveBeenCalled();
+
+    remote.connect.mockResolvedValueOnce({ ...sala, macs: ['mac'] });
+    await session.connect();
+    expect(power.learn).toHaveBeenCalledWith(['mac']);
+
+    const other = setup();
+    other.remote.connect.mockRejectedValue(new TVRemoteError('unreachable'));
+    other.power.wait.mockImplementationOnce(async () => other.session.close());
+    await other.session.powerOn();
+    expect(other.remote.connect).toHaveBeenCalledTimes(1);
+    expect(other.states).toEqual([{ status: 'Encendiendo' }]);
   });
 
   it('ignora la identificación anterior si otra conexión ya falló', async () => {

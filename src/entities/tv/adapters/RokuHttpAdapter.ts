@@ -5,7 +5,7 @@ import {
   type TVStatus,
 } from '../domain/ports/TVRemotePort';
 import type { RemoteCommand } from '../domain/remoteCommand';
-import type { TVIdentity } from '../domain/tv';
+import type { ConnectedTv } from '../domain/tv';
 import { readTag } from './xml';
 
 const ROKU_KEYS: Record<RemoteCommand, string> = {
@@ -35,7 +35,7 @@ export class RokuHttpAdapter implements TVRemotePort {
     private readonly timeoutMs = 3000,
   ) {}
 
-  async connect(): Promise<TVIdentity> {
+  async connect(): Promise<ConnectedTv> {
     const info = await this.request('GET', '/query/device-info');
     const id = readTag(info, 'serial-number') ?? readTag(info, 'device-id');
     if (!id) throw new TVRemoteError('unexpected');
@@ -44,13 +44,20 @@ export class RokuHttpAdapter implements TVRemotePort {
       readTag(info, 'user-device-name') ??
       readTag(info, 'friendly-device-name') ??
       'Roku';
-    return { id, name };
+    const macs = ['wifi-mac', 'ethernet-mac'].flatMap(
+      (tag) => readTag(info, tag) ?? [],
+    );
+    return { id, name, macs };
   }
 
   async disconnect(): Promise<void> {}
 
   async sendKey(command: RemoteCommand): Promise<void> {
     await this.request('POST', `/keypress/${ROKU_KEYS[command]}`);
+  }
+
+  async turnOn(): Promise<void> {
+    await this.request('POST', '/keypress/PowerOn');
   }
 
   async getStatus(): Promise<TVStatus> {

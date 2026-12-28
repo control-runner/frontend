@@ -11,6 +11,7 @@ import { SamsungAdapter } from '@/entities/tv/adapters/SamsungAdapter';
 
 type Reply = (text: string, say: (value: unknown) => void) => void;
 const HOST = '192.168.1.30';
+const MAC = 'aa:bb:cc:dd:ee:ff';
 const realFetch = globalThis.fetch;
 
 function network(reply: Reply, greet?: (url: string) => unknown) {
@@ -84,6 +85,7 @@ describe('Samsung', () => {
     id: 'uuid:abc',
     name: '[TV] Samsung 55&quot;',
     TokenAuthSupport: 'true',
+    wifiMac: MAC,
   };
   const accept = () => ({ event: 'ms.channel.connect', data: { token: 123 } });
 
@@ -95,6 +97,7 @@ describe('Samsung', () => {
     expect(await remote.connect()).toEqual({
       id: 'uuid:abc',
       name: 'Samsung 55"',
+      macs: [MAC],
     });
     expect(tv.opened[0].url).toStartWith(`wss://${HOST}:8002/`);
     expect(tv.opened[0].url).not.toContain('token');
@@ -169,6 +172,18 @@ describe('Samsung', () => {
     expect(tv.sent).toHaveLength(2);
   });
 
+  it('enciende la tele en reposo y no toca la que ya está encendida', async () => {
+    samsungInfo({ ...q80, PowerState: 'on' });
+    const tv = network(() => {}, accept);
+    const remote = new SamsungAdapter(HOST, { ...tv, ...memory() });
+    await remote.connect();
+    await remote.turnOn();
+    expect(tv.sent).toEqual([]);
+    samsungInfo({ ...q80, PowerState: 'standby' });
+    await remote.turnOn();
+    expect(tv.sent.join()).toContain('KEY_POWER');
+  });
+
   it('distingue otro equipo de una tele apagada', async () => {
     const remote = new SamsungAdapter(HOST, {
       ...network(() => {}),
@@ -208,6 +223,12 @@ describe('LG', () => {
       }
       if (uri?.endsWith('getSystemInfo'))
         say({ id, type: 'response', payload: { modelName: 'OLED42C3' } });
+      if (uri?.endsWith('connectionmanager/getinfo'))
+        say({
+          id,
+          type: 'response',
+          payload: { wifiInfo: { macAddress: MAC }, wiredInfo: {} },
+        });
       if (uri?.endsWith('getPointerInputSocket'))
         say({ id, type: 'response', payload: { socketPath } });
     };
@@ -217,7 +238,11 @@ describe('LG', () => {
     const { saved, secrets } = memory();
     const onPrompt = mock(() => {});
     const remote = new LgAdapter(HOST, { ...tv, secrets, onPrompt });
-    expect(await remote.connect()).toEqual({ id: 'c3', name: 'LG OLED42C3' });
+    expect(await remote.connect()).toEqual({
+      id: 'c3',
+      name: 'LG OLED42C3',
+      macs: [MAC],
+    });
     expect(onPrompt).toHaveBeenCalledTimes(1);
     expect(tv.sent.join()).not.toContain('signatures');
     expect(saved.get('c3')).toEqual({ token: 'llave', pin: 'huella' });

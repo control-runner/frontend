@@ -40,9 +40,9 @@ export async function pairTv(
   const stop = () => void remote.disconnect();
   signal?.addEventListener('abort', stop);
   try {
-    const identity = await remote.connect();
+    const { id, name } = await remote.connect();
     if (cancelled()) throw new Error('Se canceló el registro de la TV');
-    const tvs = registerTv(loadTvs(), { ...identity, brandId, host });
+    const tvs = registerTv(loadTvs(), { id, name, brandId, host });
     saveTvs(tvs);
     return tvs;
   } finally {

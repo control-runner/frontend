@@ -13,12 +13,19 @@ const RETRY_MS = 400;
 const TOKEN_DELAY_MS = 1000;
 const TOKEN_TRIES = 4;
 
+interface Action {
+  path: string;
+  body?: object;
+}
+
 const scan = (direction: 'forward' | 'back') => ({
   path: '/v1/media?action=scan',
   body: { direction, durationInSeconds: '10', speed: '1' },
 });
-const key = (action: string) => ({ path: `/v1/FireTV?action=${action}` });
-const KEYS: Record<RemoteCommand, { path: string; body?: object } | null> = {
+const key = (action: string): Action => ({
+  path: `/v1/FireTV?action=${action}`,
+});
+const KEYS: Record<RemoteCommand, Action | null> = {
   up: key('dpad_up'),
   down: key('dpad_down'),
   left: key('dpad_left'),
@@ -57,9 +64,16 @@ export class FireTvAdapter extends PinTvAdapter {
     await this.awake(() => this.call('GET', '/v1/FireTV/keyboard', secret));
   }
 
+  protected powerOn(secret: TvSecret) {
+    return this.run(key('wakeup'), secret);
+  }
+
   protected async press(command: RemoteCommand, secret: TvSecret) {
     const action = KEYS[command];
-    if (!action) return;
+    if (action) await this.run(action, secret);
+  }
+
+  private async run(action: Action, secret: TvSecret) {
     const send = () => this.call('POST', action.path, secret, action.body);
     try {
       await send();

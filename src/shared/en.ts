@@ -81,6 +81,16 @@ export const en = {
   Conectar: 'Connect',
   Conectando: 'Connecting',
   Conectada: 'Connected',
+  Encendiendo: 'Turning on',
+  'Encender la tele': 'Turn on the TV',
+  'La tele no encendió. Enciéndela con su control y activa en ella Configuración → Sistema → Energía → Inicio rápido de TV (Fast TV Start).':
+    'The TV did not turn on. Turn it on with its own remote and enable Settings → System → Power → Fast TV Start.',
+  'La tele no encendió. Enciéndela con su control y activa en ella Configuración → General → Red → Configuración de experto → Encender con móvil.':
+    'The TV did not turn on. Turn it on with its own remote and enable Settings → General → Network → Expert Settings → Power On with Mobile.',
+  'La tele no encendió. Enciéndela con su control y activa en ella Configuración → General → Dispositivos → Encender TV con el móvil (Wi-Fi).':
+    'The TV did not turn on. Turn it on with its own remote and enable Settings → General → Devices → TV On With Mobile (Wi-Fi).',
+  'La tele no encendió. Enciéndela con su control y activa en ella el inicio rápido o el encendido por red.':
+    'The TV did not turn on. Turn it on with its own remote and enable quick start or network power-on.',
   'Sin conexión': 'Offline',
   Bloqueada: 'Blocked',
   'Otra TV': 'Different TV',

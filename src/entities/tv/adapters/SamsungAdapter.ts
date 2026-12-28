@@ -2,7 +2,7 @@ import { fetchWithTimeout } from '@/shared/fetchWithTimeout';
 import { TVRemoteError } from '../domain/ports/TVRemotePort';
 import type { TvSocket } from '../domain/ports/TvSocket';
 import type { RemoteCommand } from '../domain/remoteCommand';
-import type { TVIdentity } from '../domain/tv';
+import type { ConnectedTv, TVIdentity } from '../domain/tv';
 import {
   PROMPT_MS,
   readJson,
@@ -32,7 +32,13 @@ const KEYS: Record<Exclude<RemoteCommand, 'playPause'>, string> = {
 };
 
 interface Info {
-  device: { id?: string; name?: string; TokenAuthSupport?: string };
+  device: {
+    id?: string;
+    name?: string;
+    TokenAuthSupport?: string;
+    PowerState?: string;
+    wifiMac?: string;
+  };
 }
 interface Event {
   event: string;
@@ -48,9 +54,14 @@ export class SamsungAdapter extends SocketTvAdapter {
     return { id, name };
   }
 
-  protected async open(): Promise<TVIdentity> {
+  async turnOn(): Promise<void> {
+    const { standby } = await this.info(REPLY_MS);
+    if (standby) this.press('power');
+  }
+
+  protected async open(): Promise<ConnectedTv> {
     const { secrets, fresh, onPrompt } = this.options;
-    const { id, name, usesToken } = await this.info(REPLY_MS);
+    const { id, name, usesToken, macs } = await this.info(REPLY_MS);
     const secret = fresh ? null : secrets.load(id);
     const origin = usesToken
       ? `wss://${this.host}:8002`
@@ -84,7 +95,7 @@ export class SamsungAdapter extends SocketTvAdapter {
       clearTimeout(prompt);
     }
     this.socket = socket;
-    return { id, name };
+    return { id, name, macs };
   }
 
   protected press(command: RemoteCommand) {
@@ -127,6 +138,8 @@ export class SamsungAdapter extends SocketTvAdapter {
     return {
       id: device.id.slice(0, 64),
       name: name.slice(0, 100) || 'Samsung',
+      standby: device.PowerState === 'standby',
+      macs: [String(device.wifiMac ?? '')],
       usesToken: device.TokenAuthSupport === 'true',
     };
   }

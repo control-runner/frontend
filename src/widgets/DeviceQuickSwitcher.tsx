@@ -39,7 +39,9 @@ export function DeviceQuickSwitcher({
             style={[
               styles.dot,
               status === 'Conectada' && { backgroundColor: glow.connected },
-              status === 'Conectando' && { backgroundColor: colors.accent },
+              (status === 'Conectando' || status === 'Encendiendo') && {
+                backgroundColor: colors.accent,
+              },
             ]}
           />
           <Text style={styles.status}>{t(status)}</Text>
